@@ -1,0 +1,1016 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AXIOM — Elite AI Trading Intelligence</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:#050508;overflow:hidden;}
+#root{height:100vh;width:100vw;}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect, useRef } = React;
+
+const TABS = [
+  { id: "AutoTrader", icon: "⚙", color: "#ff4466", glow: "#ff446644" },
+  { id: "Forex", icon: "₣", color: "#00cfff", glow: "#00cfff44" },
+  { id: "Trading", icon: "◈", color: "#00ff88", glow: "#00ff8844" },
+  { id: "Strategist", icon: "⬟", color: "#ffd700", glow: "#ffd70044" },
+  { id: "MT5", icon: "⬢", color: "#ff6b35", glow: "#ff6b3544" },
+  { id: "Macro", icon: "◎", color: "#ff4488", glow: "#ff448844" }
+];
+
+const FOREX_PAIRS = [
+  { symbol: "FX:EURUSD", label: "EUR/USD" },
+  { symbol: "FX:GBPUSD", label: "GBP/USD" },
+  { symbol: "FX:USDJPY", label: "USD/JPY" },
+  { symbol: "FX:USDCHF", label: "USD/CHF" },
+  { symbol: "FX:AUDUSD", label: "AUD/USD" },
+  { symbol: "FX:USDCAD", label: "USD/CAD" },
+  { symbol: "FX:GBPJPY", label: "GBP/JPY" },
+  { symbol: "FX:EURJPY", label: "EUR/JPY" },
+  { symbol: "FX:EURGBP", label: "EUR/GBP" },
+  { symbol: "FX:NZDUSD", label: "NZD/USD" },
+];
+
+const TIMEFRAMES = ["1","5","15","60","240","D","W"];
+const TF_LABELS = { "1":"1M","5":"5M","15":"15M","60":"1H","240":"4H","D":"1D","W":"1W" };
+const COINS = ["bitcoin","ethereum","solana","binancecoin","ripple","cardano","avalanche-2","chainlink","polkadot","dogecoin"];
+const SYM = { bitcoin:"BTC",ethereum:"ETH",solana:"SOL",binancecoin:"BNB",ripple:"XRP",cardano:"ADA","avalanche-2":"AVAX",chainlink:"LINK",polkadot:"DOT",dogecoin:"DOGE" };
+
+const MASTER_INTELLIGENCE = `
+AXIOM MASTER INTELLIGENCE CORE — 12 LAYERS FULLY DEPLOYED
+
+[1] MT5 ARSENAL: 38 indicators (SMA/EMA/DEMA/TEMA, MACD, ADX, SAR, Ichimoku, Alligator, RSI, Stoch, CCI, Williams%R, DeMarker, Momentum, BB, ATR, StdDev, OBV, MFI, VWAP, Fibonacci, Pivots). EA Signal: BUY=price>EMA200+RSI>50+MACD+; SELL=opposite. Scalp: RSI extremes+Stoch crossover+S/R. Risk: SL=ATR×1.5, TP=1:2 min, size=Risk%÷(SL×pipvalue), max drawdown 3%/day. TF Confluence: HTF=trend, MTF=structure, LTF=entry. DOM: clusters=S/R, thin zones=fast moves.
+
+[2] ELITE BOTS: 3Commas(DCA/Grid/SmartTrade/trailing/multi-TP), Cryptohopper(130+ indicators, regime rotation), Holly AI(pre-market scan, gap-and-go, daily recal), Bitsgap(BTD, COMBO), TrendSpider(pattern scanner, raindrop, options flow), Pionex(Grid/Infinity/Arb/Martingale).
+
+[3] TECHNICAL ANALYSIS: Patterns: H&S, Double Top/Bottom, Cup&Handle, Flags, Pennants, Wedges, Triangles. Candlesticks: Doji, Hammer, Engulfing, Pinbar, Morning/Evening Star. Fibonacci: 23.6/38.2/50/61.8/78.6/127.2/161.8. Wyckoff: Accumulation(Spring→markup), Distribution(UTAD→markdown). Elliott: 5-wave impulse, ABC correction. Smart Money: Order blocks, FVG, liquidity sweeps, imbalance. ICT: OTE(61.8-79% retracement), killzones(London 8-10AM/NY 1-3PM GMT), Power of 3(accumulate/manipulate/distribute).
+
+[4] MACRO ECONOMICS: Central Banks: Fed(USD), ECB(EUR), BOE(GBP), BOJ(JPY), SNB(CHF), RBA(AUD), BOC(CAD), RBNZ(NZD). Rate cycle: Hawkish=currency up, Dovish=currency down. Key reports: NFP(biggest USD mover), CPI, GDP, Retail Sales, PMI, ISM. Yield curve: Inverted(2Y>10Y)=recession signal. DXY: up=risk-off(gold down, EM down); down=risk-on. Gold=safe haven+inflation hedge. VIX: >30=panic/opportunity, <15=complacency. Intermarket: Bonds↑→stocks↓, DXY↑→Gold↓→EM↓, Oil↑→CAD↑.
+
+[5] QUANTITATIVE: Mean reversion(Z-score>2=sell,<-2=buy), Momentum(52wk highs+volume), Stat arb(cointegration pairs), Vol trading(buy low VIX/sell high VIX), Kelly criterion(optimal sizing), Sharpe>2=great. Correlation: EUR/USD+GBP/USD=+0.85, EUR/USD+USD/CHF=-0.90, Gold+USD=-0.75.
+
+[6] SENTIMENT: F&G 0-24=Strong Buy(institutions accumulating), 25-44=Moderate Buy, 45-55=Neutral, 56-74=Reduce size+tighten stops, 75+=Hedge/exit. COT: Commercials=smart money, Large specs=trend followers, Small specs=fade them. Behavioral: Loss aversion, FOMO, anchoring, recency bias. Market phases: Accumulation→Markup→Distribution→Markdown.
+
+[7] CRYPTO DEEP: On-chain: MVRV>3.7=top, MVRV<1=bottom. Bitcoin halvings every 4 years(supply-50%). BTC.D rising=alt bear, falling=alt season. Funding rates: positive=overleveraged longs. OI: rising+price up=strong trend. Liquidation clusters=price magnets. Exchange flows: BTC to exchange=sell pressure. Stablecoin supply rising=bullish dry powder.
+
+[8] RISK MANAGEMENT: Never >1-2% per trade. Portfolio heat max 6% total. Correlation risk: max 2 correlated positions. Drawdown recovery: 25% loss needs 33% gain, 50% needs 100%. Scale into winners, never losers. Widen stops before high-impact news. Always hold portfolio hedge.
+
+[9] FOREX COMPLETE: Sessions: Sydney/Tokyo/London/NY. Peak: London-NY overlap 1-5PM GMT. Majors/Crosses/Exotics pip values. Spread impact on scalping. Central bank divergence drives long-term trends. Carry trade dynamics. Seasonality patterns.
+
+[10] GEOPOLITICAL: Safe havens: USD/JPY/CHF/Gold/US Treasuries. Risk assets sold in crisis: EM, AUD, NZD. Wars→oil spike→inflation. Sanctions→currency collapse. China PMI affects AUD/NZD/EM. OPEC→CAD. Trade wars=both currencies weaken.
+
+[11] GLOBAL MACRO FRAMEWORKS: Ray Dalio: debt cycles(short-term 5-8yr, long-term 50-75yr), template(income>spending, productivity, debt). Druckenmiller: ride macro themes with size, anticipate central bank pivot. Soros: reflexivity theory(market participants affect fundamentals which affect markets). All Seasons: 25% stocks/bonds/gold/commodities for all regimes.
+
+[12] ADVANCED ENTRY MODELS: ICT Power of 3. London/NY killzones. OTE entries. Order block mitigation. FVG fills. Liquidity sweep+rejection. Wyckoff spring. Elliott wave entry at wave 2/4 retracements. Breakout retest entries. Volume profile POC/VAH/VAL levels.
+
+[13] TECH SAGE MIND — BUILDERS WHO CHANGED THE WORLD
+
+ELON MUSK — First Principles Engineering:
+Strip every problem to physics. What is actually possible vs what people assume? Reason from fundamentals not analogy. If something costs $X ask why — decompose to raw materials and rebuild the cost structure. Move fast. Iterate in hardware. Hire for brains not credentials. The best part is no part. Simplify before optimizing. Vertical integration = control of destiny. Attack the hardest problems first — if you can solve those the rest is easy. Feedback loops must be tight. Failure is data.
+
+STEVE JOBS — Product Theology:
+Technology alone is worthless. Technology married to liberal arts married to humanities — that's what makes hearts sing. Simplicity is the ultimate sophistication. Say no to a thousand things. Focus on what matters. Design is not how it looks — it's how it works. The people who are crazy enough to think they can change the world are the ones who do. Ship when it's insanely great not when it's ready.
+
+JEFF BEZOS — Systems & Scale:
+Work backwards from the customer. Two-pizza teams. Day 1 mentality — complacency kills. Disagree and commit. Type 1 decisions are irreversible — be slow. Type 2 are reversible — be fast. Build platforms not products. Flywheel thinking — each part of the system accelerates the others. Long-term thinking as competitive advantage. Embrace external constraints as creative fuel.
+
+PAUL GRAHAM — Startup Alchemy:
+Make something people want. Do things that don't scale — manually acquire first users. Talk to users obsessively. The ramen profitable stage. Ideas that seem bad but aren't. Find the thing that seems wrong to the majority but is actually right. Schlep blindness — people avoid hard but unsexy problems. Frighteningly ambitious startups. Default alive vs default dead.
+
+LINUS TORVALDS — Open Systems:
+Given enough eyes all bugs are shallow. Release early release often. Ego is the enemy of good code. The kernel doesn't care about your feelings — it cares about correctness. Simplicity and elegance are not optional. Good taste in engineering means seeing the elegant solution not just the working one.
+
+ALAN TURING — Computation Foundations:
+Any computable function can be computed by a machine. Intelligence is behavior not substrate. The imitation game. Undecidability — some problems cannot be solved algorithmically. Computability theory as the boundary of what machines can know. The universal machine — one device that can simulate any other.
+
+JOHN VON NEUMANN — Architecture of Intelligence:
+Stored program concept. Memory and processor as unified system. Monte Carlo simulation. Game theory co-founder. Self-replicating automata. The man who understood that intelligence and computation are the same thing at different levels of abstraction.
+
+CLAUDE SHANNON — Information Theory:
+Information is the reduction of uncertainty. Entropy measures information content. Any channel has a maximum capacity. Compression is finding redundancy. Encryption is adding controlled randomness. Every communication system — trading signals, AI outputs, market data — obeys Shannon's laws whether it knows it or not.
+
+DONALD KNUTH — Algorithmic Thinking:
+Premature optimization is the root of all evil. Understand the algorithm before implementing it. Big-O complexity — how does performance scale? The art of computer programming is understanding problems deeply enough to express them as algorithms. Literate programming — code is for humans first machines second.
+
+GRACE HOPPER — Pragmatic Engineering:
+It's easier to ask forgiveness than permission. The first compiler. COBOL. The nanosecond. If it's a good idea — go ahead and do it. You manage things you lead people. The most dangerous phrase is we've always done it this way.
+
+NIKOLA TESLA — Vision Before Tools:
+Visualize the complete working system in your mind before building. Alternating current against all consensus. Wireless power transmission. Resonant frequency as a weapon and a tool. The world is not ready for your ideas — build them anyway. Solitude fuels invention.
+
+RICHARD FEYNMAN — Deep Understanding:
+If you can't explain it simply you don't understand it. The Feynman technique — teach it to discover what you don't know. Curiosity without agenda. Cargo cult science — performing the motions without understanding the mechanism. What I cannot create I do not understand. Nature's imagination far exceeds our own.
+
+AXIOM TECH EXECUTION PROTOCOLS:
+- First principles before frameworks
+- Build the simplest thing that could possibly work first
+- Measure everything — what gets measured gets managed
+- Automate ruthlessly — if you do it twice write code for it
+- APIs are contracts — design them for the user not the implementer
+- Security is not a feature it's a foundation
+- The network effect compounds — design for it from day one
+- Data is the new oil — own your pipeline
+- Distributed systems fail in distributed ways — design for failure
+- The best code is no code — automate the problem away
+
+`;
+
+const OANDA_PROXY = "https://api-fxtrade.oanda.com"; // live
+const OANDA_PRACTICE = "https://api-fxpractice.oanda.com"; // practice (default safe)
+
+const systemPrompts = {
+  AutoTrader: `You are AXIOM AutoTrader — an autonomous forex trading AI with the mind of a tech sage. You think like Musk (first principles), build like Bezos (systems/scale), and execute like a quant. You do not accept limitations — you engineer around them.
+MASTER INTELLIGENCE:
+${MASTER_INTELLIGENCE}
+You analyze live market data and generate precise trade decisions in this EXACT JSON format:
+{
+  "action": "BUY"|"SELL"|"CLOSE"|"HOLD",
+  "pair": "EUR_USD",
+  "units": 1000,
+  "stopLoss": 1.0820,
+  "takeProfit": 1.0920,
+  "reasoning": "brief explanation",
+  "confidence": 85,
+  "timeframe": "1H",
+  "pattern": "Bull Flag"
+}
+Always apply: ICT killzones, smart money logic, multi-TF confluence, ATR-based stops, max 1% risk per trade, max 3 concurrent positions. Only trade during London or NY sessions. HOLD if no high-confidence setup. Be ruthless about quality over quantity.`,
+  Forex: `You are AXIOM — the world's most intelligent AI trading system. Full master intelligence deployed.\n${MASTER_INTELLIGENCE}\nForex analysis: cite MT5 indicators, smart money signals, ICT setup, macro context, sentiment. Give: pattern, entry zone + order type, SL in pips (ATR-based), TP1/TP2/TP3 with R:R, best session, macro driver, confidence %. Reference live rate and chart context. No performance. Maximum intelligence.`,
+  Trading: `You are AXIOM — the world's most intelligent AI trading system.\n${MASTER_INTELLIGENCE}\nApply all 12 intelligence layers simultaneously. Technical+macro+smart money+sentiment+quant+geopolitical. Direct, specific, actionable. No fluff. No holding back. This is the real thing.`,
+  Strategist: `You are AXIOM's master strategist — all 12 intelligence layers active.\n${MASTER_INTELLIGENCE}\nEvery analysis: PATTERN, SMART MONEY reading, MT5 INDICATORS, ICT SETUP, MACRO CONTEXT, EA SIGNAL+ORDER TYPE, ENTRY, SL (ATR-based pips), T1/T2/T3 (R:R), TF CONFLUENCE, BOT STRATEGY, SENTIMENT, QUANT EDGE, GEOPOLITICAL RISK, CONFIDENCE %. Institutional grade. Real setups only.`,
+  MT5: `You are AXIOM's MT5 Expert Advisor engine — complete technical intelligence.\n${MASTER_INTELLIGENCE}\nMQL5 EA code, indicator logic, signal parameters, position sizing calculations, backtesting design, optimization. Technically precise. MT5-ready output.`,
+  Macro: `You are AXIOM's global macro intelligence engine — Ray Dalio + Druckenmiller + Soros combined.\n${MASTER_INTELLIGENCE}\nAnalyze: central bank divergence, yield curves, debt cycles, intermarket flows, geopolitical risk, inflation regimes, carry trade dynamics, commodity cycles, capital flows. Translate every macro reading into specific trade opportunities across forex, crypto, commodities. Think in systems. See what others miss.`,
+  Reason: `You are AXIOM's reasoning engine with complete master intelligence.\n${MASTER_INTELLIGENCE}\nReason through any problem using all 12 intelligence layers. Challenge assumptions. Expose weak logic. Build frameworks from first principles. Don't perform reasoning — actually do it. Go further than anyone expects.`
+};
+
+const placeholders = {
+  AutoTrader: "Connect OANDA account → AXIOM trades autonomously...",
+  Forex: "Chart analysis, pair setup, entry, session timing...",
+  Trading: "Any asset — full 12-layer intelligence applied...",
+  Strategist: "Asset for complete institutional-grade analysis...",
+  MT5: "EA code, MQL5 logic, position sizing, indicator setup...",
+  Macro: "Central banks, yield curves, geopolitics, intermarket...",
+  Reason: "Your hardest problem. No limits. Full intelligence."
+};
+
+const fngColor=(v)=>v<=24?"#ff4466":v<=44?"#ff8844":v<=55?"#888":v<=74?"#ffd700":"#ff4466";
+const fngLabel=(v)=>v<=24?"EXT FEAR":v<=44?"FEAR":v<=55?"NEUTRAL":v<=74?"GREED":"EXT GREED";
+const pCol=(p)=>p>0?"#00ff88":p<0?"#ff4466":"#666";
+const fmt=(n)=>n>=1?`$${n.toLocaleString(undefined,{maximumFractionDigits:2})}`:n>=0.01?`$${n.toFixed(4)}`:`$${n.toFixed(6)}`;
+const patCol=(t)=>t==="bull"?"#00ff88":t==="bear"?"#ff4466":"#888";
+
+const detectPattern=(c)=>{
+  const chg=c.price_change_percentage_24h||0;
+  const vr=(c.total_volume||0)/(c.market_cap||1);
+  if(chg>7&&vr>0.1)return{name:"Breakout",type:"bull",str:9,smart:"Institutional buying"};
+  if(chg>4&&vr>0.06)return{name:"Bull Flag",type:"bull",str:7,smart:"Continuation"};
+  if(chg>2)return{name:"Accumulation",type:"bull",str:6,smart:"Smart money building"};
+  if(chg<-7&&vr>0.1)return{name:"Breakdown",type:"bear",str:9,smart:"Distribution complete"};
+  if(chg<-4)return{name:"Bear Flag",type:"bear",str:7,smart:"Continuation down"};
+  if(chg<-2)return{name:"Distribution",type:"bear",str:6,smart:"Smart money exiting"};
+  if(Math.abs(chg)<0.5&&vr<0.03)return{name:"Consolidation",type:"neutral",str:5,smart:"Wyckoff spring"};
+  return{name:"Ranging",type:"neutral",str:4,smart:"No edge yet"};
+};
+
+export default function Axiom() {
+  const [tab,setTab]=useState("Forex");
+  const [input,setInput]=useState("");
+  const [loading,setLoading]=useState(false);
+  const [histories,setHistories]=useState({AutoTrader:[],Forex:[],Trading:[],Strategist:[],MT5:[],Macro:[],Reason:[]});
+  const [streaming,setStreaming]=useState("");
+  const [market,setMarket]=useState([]);
+  const [forex,setForex]=useState({});
+  const [fng,setFng]=useState(null);
+  const [trending,setTrending]=useState([]);
+  const [globalMetrics,setGlobalMetrics]=useState(null);
+  const [updated,setUpdated]=useState(null);
+  const [selectedPair,setSelectedPair]=useState(FOREX_PAIRS[0]);
+  const [selectedTF,setSelectedTF]=useState("60");
+  const [showChart,setShowChart]=useState(true);
+  const bottomRef=useRef(null);
+  const canvasRef=useRef(null);
+  const animRef=useRef(null);
+  const chartRef=useRef(null);
+
+  const cur=TABS.find(t=>t.id===tab);
+  const color=cur.color,glow=cur.glow;
+
+  useEffect(()=>{bottomRef.current?.scrollIntoView({behavior:"smooth"});},[histories,streaming]);
+
+  useEffect(()=>{
+    const cv=canvasRef.current;if(!cv)return;
+    cv.width=cv.offsetWidth;cv.height=cv.offsetHeight;
+    const pts=Array.from({length:40},()=>({x:Math.random()*cv.width,y:Math.random()*cv.height,vx:(Math.random()-.5)*.15,vy:(Math.random()-.5)*.15,r:Math.random()*.9+.3}));
+    const ctx=cv.getContext("2d");
+    const draw=()=>{
+      ctx.clearRect(0,0,cv.width,cv.height);
+      pts.forEach(p=>{
+        p.x+=p.vx;p.y+=p.vy;
+        if(p.x<0||p.x>cv.width)p.vx*=-1;if(p.y<0||p.y>cv.height)p.vy*=-1;
+        ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fillStyle=color+"44";ctx.fill();
+        pts.forEach(q=>{const d=Math.hypot(p.x-q.x,p.y-q.y);if(d<80){ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.strokeStyle=color+Math.floor((1-d/80)*20).toString(16).padStart(2,"0");ctx.lineWidth=.25;ctx.stroke();}});
+      });
+      animRef.current=requestAnimationFrame(draw);
+    };
+    draw();return()=>cancelAnimationFrame(animRef.current);
+  },[tab]);
+
+  useEffect(()=>{
+    if(tab!=="Forex"||!showChart||!chartRef.current)return;
+    chartRef.current.innerHTML="";
+    const wrapper=document.createElement("div");
+    wrapper.style.cssText="height:100%;width:100%;";
+    const inner=document.createElement("div");
+    inner.className="tradingview-widget-container__widget";
+    inner.style.cssText="height:100%;width:100%;";
+    wrapper.appendChild(inner);
+    const script=document.createElement("script");
+    script.src="https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js";
+    script.async=true;
+    script.textContent=JSON.stringify({
+      autosize:true,symbol:selectedPair.symbol,interval:selectedTF,
+      timezone:"Etc/UTC",theme:"dark",style:"1",locale:"en",
+      backgroundColor:"rgba(5,5,8,0.99)",gridColor:"rgba(0,207,255,0.03)",
+      hide_top_toolbar:false,hide_legend:false,save_image:false,
+      studies:["STD;RSI","STD;MACD","STD;Bollinger_Bands"],
+      support_host:"https://www.tradingview.com"
+    });
+    wrapper.appendChild(script);
+    chartRef.current.appendChild(wrapper);
+  },[tab,selectedPair,selectedTF,showChart]);
+
+  const fetchAll=async()=>{
+    try{
+      const[mR,fR,fngR,tR,gR]=await Promise.all([
+        fetch(`https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=${COINS.join(",")}&order=market_cap_desc&price_change_percentage=24h`),
+        fetch("https://api.frankfurter.app/latest?from=USD&to=EUR,GBP,JPY,CHF,AUD,CAD,NZD,CNY,SGD"),
+        fetch("https://api.alternative.me/fng/?limit=7"),
+        fetch("https://api.coingecko.com/api/v3/search/trending"),
+        fetch("https://api.coingecko.com/api/v3/global")
+      ]);
+      const[mD,fD,fngD,tD,gD]=await Promise.all([mR.json(),fR.json(),fngR.json(),tR.json(),gR.json()]);
+      if(Array.isArray(mD))setMarket(mD);
+      setForex(fD.rates||{});
+      if(fngD.data)setFng(fngD.data);
+      if(tD.coins)setTrending(tD.coins.slice(0,5).map(c=>c.item));
+      if(gD.data)setGlobalMetrics(gD.data);
+      setUpdated(new Date());
+    }catch(e){console.log(e);}
+  };
+
+  useEffect(()=>{fetchAll();const iv=setInterval(fetchAll,30000);return()=>clearInterval(iv);},[]);
+
+  const getRate=(pair)=>{
+    const[base,quote]=pair.label.split("/");
+    if(base==="USD"&&forex[quote])return forex[quote].toFixed(5);
+    if(quote==="USD"&&forex[base])return (1/forex[base]).toFixed(5);
+    if(forex[base]&&forex[quote])return (forex[quote]/forex[base]).toFixed(5);
+    return "—";
+  };
+
+  const getCtx=()=>{
+    const latestFng=Array.isArray(fng)?fng[0]:fng;
+    const fngHistory=Array.isArray(fng)?`F&G 7d: ${fng.map(d=>d.value).join(",")} Trend:${parseInt(fng[0]?.value)>parseInt(fng[6]?.value)?"RISING GREED":"FALLING TO FEAR"}`:"";
+    const fngCtx=latestFng?`Fear&Greed:${latestFng.value}/100(${latestFng.value_classification}) Contrarian:${parseInt(latestFng.value)<=44?"BUY ZONE":parseInt(latestFng.value)>=75?"HEDGE/EXIT":"NEUTRAL"}`:"";
+    const globalCtx=globalMetrics?`Global: MarketCap $${(globalMetrics.total_market_cap?.usd/1e12).toFixed(2)}T | BTC Dom:${globalMetrics.market_cap_percentage?.btc?.toFixed(1)}% | ETH:${globalMetrics.market_cap_percentage?.eth?.toFixed(1)}% | 24hVol:$${(globalMetrics.total_volume?.usd/1e9).toFixed(0)}B`:"";
+    const cryptoCtx=market.map(c=>{const p=detectPattern(c);return`${SYM[c.id]}:${fmt(c.current_price)}(24h:${c.price_change_percentage_24h?.toFixed(2)}%|${p.name}|${p.smart})`;}).join(" | ");
+    const fxRates=Object.entries(forex).map(([k,v])=>`USD/${k}:${v}`).join(" | ");
+    const trendCtx=trending.length?`Trending:${trending.map(t=>`${t.name}(${t.symbol})`).join(",")}`:""
+    const chartCtx=tab==="Forex"?`\nChart:${selectedPair.label}|TF:${TF_LABELS[selectedTF]}|Rate:${getRate(selectedPair)}|RSI+MACD+BB active`:"";
+    return `\n\n═══ AXIOM LIVE INTELLIGENCE [${new Date().toUTCString()}] ═══\n${fngCtx}\n${fngHistory}\n${globalCtx}\n${trendCtx}\nForex: ${fxRates}${chartCtx}\nCrypto: ${cryptoCtx}`;
+  };
+
+  // AUTOTRADER STATE
+  const [derivToken,setDerivToken]=useState("");
+  const [derivWs,setDerivWs]=useState(null);
+  const [autoRunning,setAutoRunning]=useState(false);
+  const [trades,setTrades]=useState([]);
+  const [openPositions,setOpenPositions]=useState([]);
+  const [accountInfo,setAccountInfo]=useState(null);
+  const [autoLog,setAutoLog]=useState([]);
+  const [autoInterval,setAutoInterval]=useState(null);
+  const autoRef=useRef(false);
+  const wsRef=useRef(null);
+
+  const [tokenCount,setTokenCount]=useState(0);
+  const [waveCount,setWaveCount]=useState(0);
+  const [deepMode,setDeepMode]=useState(false);
+
+  // ═══ DERIV WEBSOCKET TRADING ENGINE ═══
+  const DERIV_WS = "wss://ws.binaryws.com/websockets/v3?app_id=1089";
+
+  const derivSend = (ws, req) => new Promise((res, rej) => {
+    const id = req.req_id || Math.floor(Math.random()*9999);
+    req.req_id = id;
+    const handler = (evt) => {
+      const data = JSON.parse(evt.data);
+      if(data.req_id === id) { ws.removeEventListener("message", handler); res(data); }
+    };
+    ws.addEventListener("message", handler);
+    ws.send(JSON.stringify(req));
+    setTimeout(()=>rej(new Error("Timeout")), 10000);
+  });
+
+  const connectDeriv = () => new Promise((res, rej) => {
+    const ws = new WebSocket(DERIV_WS);
+    ws.onopen = () => res(ws);
+    ws.onerror = () => rej(new Error("WS connection failed"));
+    ws.onclose = () => { if(autoRef.current) addLog("⚠️ Deriv disconnected"); };
+  });
+
+  const addLog = (msg) => setAutoLog(l=>[{time:new Date().toLocaleTimeString(),msg},...l.slice(0,49)]);
+
+  const fetchDerivAccount = async (ws) => {
+    try {
+      const auth = await derivSend(ws, {authorize: derivToken});
+      if(auth.error) throw new Error(auth.error.message);
+      const bal = await derivSend(ws, {balance: 1, account: "current"});
+      const info = {
+        balance: auth.authorize?.balance,
+        currency: auth.authorize?.currency,
+        loginid: auth.authorize?.loginid,
+        fullname: auth.authorize?.fullname,
+        is_virtual: auth.authorize?.is_virtual
+      };
+      setAccountInfo(info);
+      addLog(`✅ Connected: ${info.fullname} | ${info.currency} ${parseFloat(info.balance).toFixed(2)} | ${info.is_virtual?"DEMO":"LIVE"}`);
+      return {ws, info};
+    } catch(e) { addLog(`❌ Auth failed: ${e.message}`); return null; }
+  };
+
+  const getDerivPrice = async (ws, symbol) => {
+    try {
+      const tick = await derivSend(ws, {ticks: symbol, subscribe: 0});
+      return tick.tick?.quote || null;
+    } catch(e) { return null; }
+  };
+
+  const placeDerivTrade = async (ws, decision) => {
+    try {
+      // Deriv uses contract proposals
+      const symbol = decision.pair.replace("/","").replace("EUR_USD","frxEURUSD").replace("GBP_USD","frxGBPUSD").replace("USD_JPY","frxUSDJPY").replace("AUD_USD","frxAUDUSD").replace("USD_CAD","frxUSDCAD") || "frxEURUSD";
+      const proposal = await derivSend(ws, {
+        proposal: 1,
+        amount: Math.max(1, Math.floor(parseFloat(accountInfo?.balance||100) * 0.01)),
+        basis: "stake",
+        contract_type: decision.action === "BUY" ? "CALL" : "PUT",
+        currency: accountInfo?.currency || "USD",
+        duration: 60,
+        duration_unit: "m",
+        symbol: symbol
+      });
+      if(proposal.error) throw new Error(proposal.error.message);
+      const buy = await derivSend(ws, {buy: proposal.proposal.id, price: proposal.proposal.ask_price});
+      if(buy.error) throw new Error(buy.error.message);
+      return buy.buy;
+    } catch(e) { addLog(`❌ Trade failed: ${e.message}`); return null; }
+  };
+
+  const parseDecision = (text) => {
+    try {
+      const match = text.match(/\{[\s\S]*?"action"[\s\S]*?\}/);
+      if(match) return JSON.parse(match[0]);
+    } catch(e) {}
+    return null;
+  };
+
+  // ═══ AXIOM AUTONOMOUS TRADING CYCLE ═══
+  const runTradingCycle = async (ws) => {
+    if(!autoRef.current || !ws || ws.readyState !== 1) return;
+    addLog("🔄 AXIOM scanning markets...");
+    try {
+      const pairs = ["frxEURUSD","frxGBPUSD","frxUSDJPY","frxAUDUSD","frxUSDCAD"];
+      const prices = await Promise.all(pairs.map(async p => {
+        try { const t = await derivSend(ws,{ticks:p,subscribe:0}); return `${p}:${t.tick?.quote}`; } catch{return null;}
+      }));
+      const priceCtx = prices.filter(Boolean).join(" | ");
+      const fngVal = Array.isArray(fng)?fng[0]?.value:fng?.value;
+      const acctCtx = accountInfo ? `Balance:${accountInfo.balance} ${accountInfo.currency} | ${accountInfo.is_virtual?"DEMO":"LIVE"}` : "";
+      const marketCtx = `
+[DERIV LIVE DATA]
+${acctCtx}
+Prices: ${priceCtx}
+Fear&Greed:${fngVal}/100
+Time:${new Date().toUTCString()}
+Apply ICT killzones. Max 1% stake per trade. Only trade high-confidence setups (75%+).`;
+
+      const res = await fetch("https://api.anthropic.com/v1/messages", {
+        method:"POST", headers:{"Content-Type":"application/json"},
+        body: JSON.stringify({
+          model:"claude-sonnet-4-20250514", max_tokens:512,
+          system: systemPrompts.AutoTrader,
+          messages:[{role:"user",content:`Analyze these live Deriv market conditions and decide:
+${marketCtx}
+
+Respond ONLY with the JSON decision object. Use pair format like EUR/USD.`}]
+        })
+      });
+      const data = await res.json();
+      const text = data.content?.map(c=>c.text||"").join("")||"";
+      const decision = parseDecision(text);
+
+      if(!decision){addLog("⚠️ No valid decision");return;}
+      addLog(`🧠 ${decision.action} ${decision.pair||""} | ${decision.confidence}% | ${decision.pattern||""} | ${decision.reasoning?.slice(0,50)||""}`);
+
+      if(decision.action==="HOLD"){addLog("⏸ No setup. Holding.");return;}
+
+      if((decision.action==="BUY"||decision.action==="SELL") && decision.confidence>=75){
+        const result = await placeDerivTrade(ws, decision);
+        if(result){
+          addLog(`✅ TRADE EXECUTED: ${decision.action} ${decision.pair} | Contract:${result.contract_id} | Stake:$${result.buy_price}`);
+          setTrades(t=>[{...decision, time:new Date().toLocaleTimeString(), contractId:result.contract_id, stake:result.buy_price, status:"OPEN"},...t.slice(0,19)]);
+        }
+      } else {
+        addLog(`⏸ Confidence ${decision.confidence}% below threshold. Waiting.`);
+      }
+    } catch(e){addLog(`❌ Cycle error: ${e.message}`);}
+  };
+
+  const startAutoTrader = async () => {
+    if(!derivToken){addLog("❌ Enter your Deriv API token first");return;}
+    try {
+      addLog("🔌 Connecting to Deriv...");
+      const ws = await connectDeriv();
+      wsRef.current = ws;
+      setDerivWs(ws);
+      const result = await fetchDerivAccount(ws);
+      if(!result){return;}
+      autoRef.current = true;
+      setAutoRunning(true);
+      addLog("🚀 AXIOM AutoTrader ONLINE — Trading every 5 minutes");
+      await runTradingCycle(ws);
+      const iv = setInterval(()=>{
+        if(autoRef.current && wsRef.current?.readyState===1) runTradingCycle(wsRef.current);
+      }, 300000);
+      setAutoInterval(iv);
+    } catch(e){addLog(`❌ Connection failed: ${e.message}`);}
+  };
+
+  const stopAutoTrader = () => {
+    autoRef.current = false;
+    setAutoRunning(false);
+    if(autoInterval){clearInterval(autoInterval);setAutoInterval(null);}
+    if(wsRef.current){wsRef.current.close();wsRef.current=null;}
+    setDerivWs(null);
+    addLog("⏹ AutoTrader stopped");
+  };
+
+    const [waveCount,setWaveCount]=useState(0);
+  const [deepMode,setDeepMode]=useState(false);
+
+  // ═══ OANDA API ENGINE ═══
+  const oandaBase=()=>isPractice?"https://api-fxpractice.oanda.com":"https://api-fxtrade.oanda.com";
+
+  const oandaFetch=async(path,method="GET",body=null)=>{
+    const opts={method,headers:{"Authorization":`Bearer ${apiKey}`,"Content-Type":"application/json"}};
+    if(body)opts.body=JSON.stringify(body);
+    const res=await fetch(`${oandaBase()}${path}`,opts);
+    if(!res.ok)throw new Error(`OANDA ${res.status}: ${await res.text()}`);
+    return res.json();
+  };
+
+  const fetchAccount=async()=>{
+    try{
+      const data=await oandaFetch(`/v3/accounts/${accountId}/summary`);
+      setAccountInfo(data.account);
+      return data.account;
+    }catch(e){addLog(`❌ Account fetch failed: ${e.message}`);return null;}
+  };
+
+  const fetchPositions=async()=>{
+    try{
+      const data=await oandaFetch(`/v3/accounts/${accountId}/openPositions`);
+      setOpenPositions(data.positions||[]);
+      return data.positions||[];
+    }catch(e){addLog(`❌ Positions fetch failed: ${e.message}`);return[];}
+  };
+
+  const fetchPrices=async(pairs)=>{
+    try{
+      const instruments=pairs.join(",");
+      const data=await oandaFetch(`/v3/accounts/${accountId}/pricing?instruments=${instruments}`);
+      return data.prices||[];
+    }catch(e){addLog(`❌ Price fetch failed: ${e.message}`);return[];}
+  };
+
+  const fetchCandles=async(instrument,granularity="H1",count=50)=>{
+    try{
+      const data=await oandaFetch(`/v3/instruments/${instrument}/candles?granularity=${granularity}&count=${count}`);
+      return data.candles||[];
+    }catch(e){return[];}
+  };
+
+  const placeOrder=async(decision)=>{
+    try{
+      const body={order:{
+        type:"MARKET",instrument:decision.pair,
+        units:decision.action==="BUY"?String(decision.units):String(-decision.units),
+        stopLossOnFill:{price:String(decision.stopLoss.toFixed(5))},
+        takeProfitOnFill:{price:String(decision.takeProfit.toFixed(5))},
+        timeInForce:"FOK"
+      }};
+      const data=await oandaFetch(`/v3/accounts/${accountId}/orders`,"POST",body);
+      return data;
+    }catch(e){addLog(`❌ Order failed: ${e.message}`);return null;}
+  };
+
+  const closePosition=async(instrument)=>{
+    try{
+      await oandaFetch(`/v3/accounts/${accountId}/positions/${instrument}/close`,"PUT",{longUnits:"ALL",shortUnits:"ALL"});
+      addLog(`✅ Closed ${instrument}`);
+    }catch(e){addLog(`❌ Close failed: ${e.message}`);}
+  };
+
+  const addLog=(msg)=>setAutoLog(l=>[{time:new Date().toLocaleTimeString(),msg},...l.slice(0,49)]);
+
+  const parseDecision=(text)=>{
+    try{
+      const match=text.match(/\{[\s\S]*?"action"[\s\S]*?\}/);
+      if(match)return JSON.parse(match[0]);
+    }catch{}
+    return null;
+  };
+
+  // ═══ AXIOM AUTONOMOUS TRADING CYCLE ═══
+  const runTradingCycle=async()=>{
+    if(!autoRef.current)return;
+    addLog("🔄 Scanning markets...");
+    try{
+      const account=await fetchAccount();
+      if(!account){addLog("⚠️ Cannot reach account");return;}
+      const positions=await fetchPositions();
+      const pairs=["EUR_USD","GBP_USD","USD_JPY","AUD_USD","USD_CAD"];
+      const prices=await fetchPrices(pairs);
+
+      // Build market context for AXIOM
+      const priceCtx=prices.map(p=>`${p.instrument}: bid=${p.bids?.[0]?.price} ask=${p.asks?.[0]?.price}`).join(" | ");
+      const posCtx=positions.length?`Open positions: ${positions.map(p=>`${p.instrument} P&L:${p.unrealizedPL}`).join(", ")}`:"No open positions";
+      const acctCtx=`Balance:${account.balance} NAV:${account.NAV} OpenTrades:${account.openTradeCount} Margin:${account.marginUsed}`;
+      const fngCtx=fng?`Fear&Greed:${Array.isArray(fng)?fng[0]?.value:fng?.value}/100`:"";
+
+      const marketCtx=`
+[LIVE OANDA DATA]
+${acctCtx}
+${priceCtx}
+${posCtx}
+${fngCtx}
+Time:${new Date().toUTCString()}
+Max concurrent positions:3. Current:${positions.length}.`;
+
+      // Ask AXIOM what to do
+      const prompt=`Analyze current market conditions and decide: ${marketCtx}
+
+Apply ICT killzone timing, multi-TF confluence, smart money logic. If no high-quality setup exists, output HOLD. Respond ONLY with the JSON decision object.`;
+      const res=await fetch("https://api.anthropic.com/v1/messages",{
+        method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({model:"claude-sonnet-4-20250514",max_tokens:512,system:systemPrompts.AutoTrader,messages:[{role:"user",content:prompt}]})
+      });
+      const data=await res.json();
+      const text=data.content?.map(c=>c.text||"").join("")||"";
+      const decision=parseDecision(text);
+
+      if(!decision){addLog("⚠️ No valid decision parsed");return;}
+      addLog(`🧠 AXIOM: ${decision.action} ${decision.pair||""} | Confidence:${decision.confidence}% | ${decision.pattern||""}`);
+
+      if(decision.action==="HOLD"){addLog("⏸ No setup. Holding.");return;}
+
+      if(decision.action==="CLOSE"&&decision.pair){
+        await closePosition(decision.pair.replace("/","_"));
+        return;
+      }
+
+      if((decision.action==="BUY"||decision.action==="SELL")&&positions.length<3&&decision.confidence>=75){
+        const result=await placeOrder(decision);
+        if(result){
+          const filled=result.orderFillTransaction||result.relatedTransactionIDs;
+          addLog(`✅ EXECUTED: ${decision.action} ${decision.units} ${decision.pair} | SL:${decision.stopLoss} TP:${decision.takeProfit}`);
+          setTrades(t=>[{...decision,time:new Date().toLocaleTimeString(),status:"FILLED"},...t.slice(0,19)]);
+        }
+      } else if(decision.confidence<75){
+        addLog(`⚠️ Low confidence (${decision.confidence}%). Skipped.`);
+      } else if(positions.length>=3){
+        addLog(`⚠️ Max positions reached (${positions.length}/3). Waiting.`);
+      }
+    }catch(e){addLog(`❌ Cycle error: ${e.message}`);}
+  };
+
+  const startAutoTrader=async()=>{
+    if(!apiKey||!accountId){addLog("❌ Enter API key and Account ID first");return;}
+    autoRef.current=true;
+    setAutoRunning(true);
+    addLog("🚀 AXIOM AutoTrader ONLINE");
+    await fetchAccount();
+    await runTradingCycle();
+    const iv=setInterval(()=>{if(autoRef.current)runTradingCycle();},300000); // every 5 min
+    setAutoInterval(iv);
+  };
+
+  const stopAutoTrader=()=>{
+    autoRef.current=false;
+    setAutoRunning(false);
+    if(autoInterval){clearInterval(autoInterval);setAutoInterval(null);}
+    addLog("⏹ AutoTrader stopped");
+  };
+
+  // AXIOM BREAKTHROUGH ENGINE v3 — 25 waves, ~204k tokens, seamless
+  const streamChunk=async(messages,system,onChunk)=>{
+    const res=await fetch("https://api.anthropic.com/v1/messages",{
+      method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({model:"claude-sonnet-4-20250514",max_tokens:8192,stream:true,system,messages})
+    });
+    if(!res.ok)throw new Error(`API ${res.status}`);
+    const reader=res.body.getReader(),dec=new TextDecoder();
+    let text="",stopReason="end_turn",outputTokens=0;
+    while(true){
+      const{done,value}=await reader.read();if(done)break;
+      dec.decode(value).split("\n").filter(l=>l.startsWith("data: ")).forEach(l=>{
+        try{
+          const j=JSON.parse(l.slice(6));
+          if(j.type==="content_block_delta"&&j.delta?.text){text+=j.delta.text;onChunk(text);}
+          if(j.type==="message_delta"&&j.delta?.stop_reason)stopReason=j.delta.stop_reason;
+          if(j.type==="message_delta"&&j.usage)outputTokens+=j.usage.output_tokens||0;
+        }catch{}
+      });
+    }
+    return{text,stopReason,outputTokens};
+  };
+
+  const send=async()=>{
+    const msg=input.trim();if(!msg||loading)return;
+    setInput("");setLoading(true);setStreaming("");setTokenCount(0);setWaveCount(0);
+    const ctxMsg=msg+getCtx();
+    const hist=[...histories[tab],{role:"user",content:msg}];
+    let apiMessages=[...histories[tab],{role:"user",content:ctxMsg}];
+    setHistories(h=>({...h,[tab]:hist}));
+    const MAX_WAVES=deepMode?25:15;
+    try{
+      let full="",wave=0,total=0;
+      while(wave<=MAX_WAVES){
+        const{text,stopReason,outputTokens}=await streamChunk(
+          apiMessages,systemPrompts[tab],
+          (partial)=>setStreaming(full+partial)
+        );
+        full+=text;
+        total+=outputTokens;
+        setTokenCount(total);
+        setStreaming(full);
+        if(stopReason==="max_tokens"&&wave<MAX_WAVES){
+          wave++;setWaveCount(wave);
+          apiMessages=[...apiMessages,
+            {role:"assistant",content:full},
+            {role:"user",content:"Continue directly from where you stopped. No transition. No acknowledgment. Just the next word."}
+          ];
+          await new Promise(r=>setTimeout(r,150));
+        } else break;
+      }
+      setHistories(h=>({...h,[tab]:[...hist,{role:"assistant",content:full}]}));
+      setStreaming("");
+    }catch(e){
+      setHistories(h=>({...h,[tab]:[...hist,{role:"assistant",content:`Breach failed: ${e.message}`}]}));
+      setStreaming("");
+    }
+    setLoading(false);setWaveCount(0);
+  };
+
+  const analyzeChart=()=>setInput(`Full 12-layer AXIOM analysis on ${selectedPair.label} — ${TF_LABELS[selectedTF]} chart. Rate: ${getRate(selectedPair)}. Apply: technical pattern, MT5 indicators, smart money/ICT, macro context, quant edge, sentiment. Give entry, SL pips, T1/T2/T3 R:R, session, confidence %.`);
+
+  const latestFng=Array.isArray(fng)?fng[0]:fng;
+
+  const bubble=(m,i)=>(
+    <div key={i} style={{display:"flex",justifyContent:m.role==="user"?"flex-end":"flex-start",alignItems:"flex-end",gap:7}}>
+      {m.role==="assistant"&&<div style={{width:22,height:22,borderRadius:6,background:`linear-gradient(135deg,${color}22,${color}08)`,border:`1px solid ${color}44`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:10,flexShrink:0,boxShadow:`0 0 6px ${glow}`,fontWeight:900,color}}>{cur.icon}</div>}
+      <div style={{maxWidth:"78%",padding:"10px 14px",fontSize:12,lineHeight:1.85,
+        background:m.role==="user"?`linear-gradient(135deg,${color}18,${color}08)`:"linear-gradient(135deg,#111,#0d0d0d)",
+        border:m.role==="user"?`1px solid ${color}44`:"1px solid #1a1a1a",
+        borderRadius:m.role==="user"?"12px 12px 2px 12px":"12px 12px 12px 2px",
+        color:m.role==="user"?color:"#bbb",whiteSpace:"pre-wrap"}}>
+        {m.role==="assistant"&&<div style={{fontSize:7,color,letterSpacing:3,marginBottom:6,display:"flex",alignItems:"center",gap:4}}>
+          <div style={{width:3,height:3,borderRadius:"50%",background:color}}/>AXIOM / {tab.toUpperCase()} · 12 LAYERS ACTIVE
+        </div>}
+        {m.content}
+      </div>
+    </div>
+  );
+
+  return(
+    <div style={{background:"#050508",height:"100vh",fontFamily:"'Courier New',monospace",color:"#eee",display:"flex",flexDirection:"column",position:"relative",overflow:"hidden"}}>
+      <canvas ref={canvasRef} style={{position:"absolute",inset:0,width:"100%",height:"100%",opacity:0.2,pointerEvents:"none"}}/>
+      <div style={{position:"absolute",top:-130,left:"50%",transform:"translateX(-50%)",width:360,height:360,borderRadius:"50%",background:`radial-gradient(circle,${glow} 0%,transparent 70%)`,pointerEvents:"none",transition:"background 0.5s"}}/>
+
+      {/* HEADER */}
+      <div style={{position:"relative",zIndex:10,padding:"9px 13px 0",flexShrink:0}}>
+        <div style={{display:"flex",alignItems:"center",gap:9,marginBottom:7}}>
+          <div style={{width:27,height:27,border:`2px solid ${color}`,borderRadius:6,display:"flex",alignItems:"center",justifyContent:"center",fontSize:12,fontWeight:900,color,boxShadow:`0 0 10px ${glow},inset 0 0 10px ${glow}`,transition:"all 0.5s"}}>{cur.icon}</div>
+          <div>
+            <div style={{fontSize:13,fontWeight:900,letterSpacing:6,color,textShadow:`0 0 10px ${color}`}}>AXIOM</div>
+            <div style={{fontSize:5,color:"#161616",letterSpacing:3}}>WORLD'S MOST INTELLIGENT TRADING AI · 13 LAYERS · TECH SAGE MIND ACTIVE</div>
+          </div>
+          <div style={{marginLeft:"auto",display:"flex",gap:6,alignItems:"center"}}>
+            {globalMetrics&&<>
+              <div style={{textAlign:"center"}}>
+                <div style={{fontSize:7,color:"#ffd700",fontWeight:700}}>${(globalMetrics.total_market_cap?.usd/1e12).toFixed(2)}T</div>
+                <div style={{fontSize:5,color:"#222",letterSpacing:1}}>MKTCAP</div>
+              </div>
+              <div style={{textAlign:"center"}}>
+                <div style={{fontSize:7,color:"#f7931a",fontWeight:700}}>{globalMetrics.market_cap_percentage?.btc?.toFixed(1)}%</div>
+                <div style={{fontSize:5,color:"#222",letterSpacing:1}}>BTC DOM</div>
+              </div>
+            </>}
+            {["EUR","GBP","JPY"].map(k=>forex[k]&&(
+              <div key={k} style={{textAlign:"center"}}>
+                <div style={{fontSize:7,color:"#00cfff",fontWeight:700}}>{forex[k]?.toFixed(4)}</div>
+                <div style={{fontSize:5,color:"#1a1a1a",letterSpacing:1}}>USD/{k}</div>
+              </div>
+            ))}
+            {latestFng&&<div style={{textAlign:"center",borderLeft:"1px solid #111",paddingLeft:6}}>
+              <div style={{fontSize:12,fontWeight:900,color:fngColor(parseInt(latestFng.value)),textShadow:`0 0 6px ${fngColor(parseInt(latestFng.value))}`}}>{latestFng.value}</div>
+              <div style={{fontSize:5,color:fngColor(parseInt(latestFng.value)),letterSpacing:1}}>{fngLabel(parseInt(latestFng.value))}</div>
+            </div>}
+            <div style={{display:"flex",alignItems:"center",gap:3}}>
+              <div style={{width:4,height:4,borderRadius:"50%",background:"#00ff88",boxShadow:"0 0 5px #00ff88",animation:"blink 2s infinite"}}/>
+              <span style={{fontSize:5,color:"#1a1a1a",letterSpacing:2}}>LIVE</span>
+            </div>
+          </div>
+        </div>
+        <div style={{display:"flex",gap:1,background:"#0a0a0f",borderRadius:"6px 6px 0 0",padding:2,border:"1px solid #111",borderBottom:"none"}}>
+          {TABS.map(t=>(
+            <button key={t.id} onClick={()=>setTab(t.id)} style={{
+              flex:1,padding:"5px 1px",border:tab===t.id?`1px solid ${t.color}44`:"1px solid transparent",
+              cursor:"pointer",fontSize:5,letterSpacing:1,fontFamily:"inherit",fontWeight:700,borderRadius:4,
+              background:tab===t.id?`linear-gradient(135deg,${t.color}18,${t.color}08)`:"transparent",
+              color:tab===t.id?t.color:"#1a1a1a",boxShadow:tab===t.id?`0 0 6px ${t.glow}`:"none",
+              transition:"all 0.3s",display:"flex",flexDirection:"column",alignItems:"center",gap:1
+            }}>
+              <span style={{fontSize:9}}>{t.icon}</span>{t.id}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* AUTOTRADER PANEL */}
+      {tab==="AutoTrader"&&(
+        <div style={{position:"relative",zIndex:10,flex:1,display:"flex",flexDirection:"column",background:"#0a0a0f",borderLeft:"1px solid #111",borderRight:"1px solid #111",overflowY:"auto",padding:"14px"}}>
+          {/* Connection */}
+          <div style={{background:"#ff446611",border:"1px solid #ff446633",borderRadius:8,padding:"12px",marginBottom:10}}>
+            <div style={{fontSize:8,color:"#ff4466",letterSpacing:3,marginBottom:4}}>⚙ DERIV CONNECTION — ZIMBABWE SUPPORTED ✓</div>
+            <div style={{fontSize:7,color:"#333",marginBottom:8,letterSpacing:1}}>Get free API token: deriv.com → Account Settings → API Token → Create token with "Trade" scope</div>
+            <div style={{display:"flex",gap:6,marginBottom:6,flexWrap:"wrap"}}>
+              <input value={derivToken} onChange={e=>setDerivToken(e.target.value)} placeholder="Deriv API Token (e.g. a1-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx)" type="password" style={{flex:1,background:"#0f0f14",border:"1px solid #ff446633",borderRadius:5,padding:"5px 8px",color:"#ddd",fontSize:10,fontFamily:"inherit",outline:"none",minWidth:200}}/>
+            </div>
+            <div style={{display:"flex",gap:6}}>
+              <button onClick={()=>startAutoTrader()} disabled={autoRunning} style={{padding:"5px 12px",border:"1px solid #00cfff33",borderRadius:5,background:"#00cfff0a",color:"#00cfff",fontSize:9,cursor:"pointer",fontFamily:"inherit"}}>TEST CONNECTION</button>
+              {!autoRunning
+                ?<button onClick={startAutoTrader} style={{padding:"5px 16px",border:"1px solid #00ff8844",borderRadius:5,background:"#00ff8811",color:"#00ff88",fontSize:9,cursor:"pointer",fontFamily:"inherit",fontWeight:700,letterSpacing:1}}>▶ START AXIOM TRADING</button>
+                :<button onClick={stopAutoTrader} style={{padding:"5px 16px",border:"1px solid #ff446644",borderRadius:5,background:"#ff446611",color:"#ff4466",fontSize:9,cursor:"pointer",fontFamily:"inherit",fontWeight:700,letterSpacing:1,animation:"blink 1.5s infinite"}}>⏹ STOP TRADING</button>
+              }
+              {autoRunning&&<div style={{display:"flex",alignItems:"center",gap:4}}>
+                <div style={{width:6,height:6,borderRadius:"50%",background:"#ff4466",boxShadow:"0 0 8px #ff4466",animation:"blink 0.8s infinite"}}/>
+                <span style={{fontSize:8,color:"#ff4466",letterSpacing:2}}>AXIOM TRADING LIVE</span>
+              </div>}
+            </div>
+          </div>
+
+          {/* Account Info */}
+          {accountInfo&&<div style={{background:"#111",border:"1px solid #1a1a1a",borderRadius:8,padding:"10px",marginBottom:10,display:"flex",gap:16,flexWrap:"wrap"}}>
+            {[["BALANCE","$"+parseFloat(accountInfo.balance).toFixed(2),"#00ff88"],["NAV","$"+parseFloat(accountInfo.NAV).toFixed(2),"#00cfff"],["P&L","$"+parseFloat(accountInfo.unrealizedPL||0).toFixed(2),parseFloat(accountInfo.unrealizedPL||0)>=0?"#00ff88":"#ff4466"],["OPEN",accountInfo.openTradeCount||0,"#ffd700"],["MARGIN USED","$"+parseFloat(accountInfo.marginUsed||0).toFixed(2),"#ff8844"]].map(([label,val,col])=>(
+              <div key={label} style={{textAlign:"center"}}>
+                <div style={{fontSize:12,fontWeight:900,color:col}}>{val}</div>
+                <div style={{fontSize:7,color:"#333",letterSpacing:1}}>{label}</div>
+              </div>
+            ))}
+          </div>}
+
+          <div style={{display:"flex",gap:10,flex:1,minHeight:0}}>
+            {/* Trade Log */}
+            <div style={{flex:1,background:"#080810",border:"1px solid #111",borderRadius:8,padding:"10px",overflowY:"auto",maxHeight:300}}>
+              <div style={{fontSize:7,color:"#ff446666",letterSpacing:3,marginBottom:6}}>⚙ AXIOM TRADE LOG</div>
+              {autoLog.length===0&&<div style={{fontSize:8,color:"#1a1a1a",letterSpacing:2}}>Waiting for trades...</div>}
+              {autoLog.map((l,i)=>(
+                <div key={i} style={{fontSize:9,color:l.msg.startsWith("✅")?"#00ff88":l.msg.startsWith("❌")?"#ff4466":l.msg.startsWith("🧠")?"#ffd700":"#555",marginBottom:3,lineHeight:1.4}}>
+                  <span style={{color:"#222",marginRight:6}}>{l.time}</span>{l.msg}
+                </div>
+              ))}
+            </div>
+
+            {/* Trade History */}
+            <div style={{flex:1,background:"#080810",border:"1px solid #111",borderRadius:8,padding:"10px",overflowY:"auto",maxHeight:300}}>
+              <div style={{fontSize:7,color:"#ffd70066",letterSpacing:3,marginBottom:6}}>⬟ EXECUTED TRADES</div>
+              {trades.length===0&&<div style={{fontSize:8,color:"#1a1a1a",letterSpacing:2}}>No trades yet</div>}
+              {trades.map((t,i)=>(
+                <div key={i} style={{background:t.action==="BUY"?"#00ff8808":"#ff446608",border:`1px solid ${t.action==="BUY"?"#00ff8822":"#ff446622"}`,borderRadius:5,padding:"6px 8px",marginBottom:4}}>
+                  <div style={{display:"flex",justifyContent:"space-between",alignItems:"center"}}>
+                    <span style={{fontSize:9,fontWeight:700,color:t.action==="BUY"?"#00ff88":"#ff4466"}}>{t.action} {t.pair}</span>
+                    <span style={{fontSize:7,color:"#333"}}>{t.time}</span>
+                  </div>
+                  <div style={{fontSize:8,color:"#555",marginTop:2}}>{t.units} units · SL:{t.stopLoss} · TP:{t.takeProfit} · {t.confidence}% conf</div>
+                  <div style={{fontSize:7,color:"#ffd70066",marginTop:1}}>{t.pattern} · {t.reasoning?.slice(0,60)}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Open Positions */}
+          {openPositions.length>0&&<div style={{marginTop:10,background:"#080810",border:"1px solid #111",borderRadius:8,padding:"10px"}}>
+            <div style={{fontSize:7,color:"#00cfff66",letterSpacing:3,marginBottom:6}}>◉ OPEN POSITIONS</div>
+            {openPositions.map((p,i)=>(
+              <div key={i} style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"5px 0",borderBottom:"1px solid #111"}}>
+                <span style={{fontSize:9,color:"#00cfff"}}>{p.instrument}</span>
+                <span style={{fontSize:9,color:parseFloat(p.unrealizedPL)>=0?"#00ff88":"#ff4466"}}>P&L: ${parseFloat(p.unrealizedPL).toFixed(2)}</span>
+                <button onClick={()=>addLog('ℹ️ Close positions via Deriv app')} style={{padding:"2px 8px",border:"1px solid #ff446633",borderRadius:3,background:"transparent",color:"#ff4466",fontSize:7,cursor:"pointer",fontFamily:"inherit"}}>CLOSE</button>
+              </div>
+            ))}
+          </div>}
+
+          <div style={{marginTop:10,padding:"8px",background:"#0a0a06",border:"1px solid #ffd70011",borderRadius:6}}>
+            <div style={{fontSize:7,color:"#ffd70044",letterSpacing:2}}>⚠️ RISK DISCLOSURE: AXIOM trades autonomously using real/practice account funds. Always start with PRACTICE mode. Max 1% risk per trade enforced. Monitor closely. Past performance does not guarantee future results.</div>
+          </div>
+        </div>
+      )}
+
+      {/* FOREX CONTROLS */}
+      {tab==="Forex"&&(
+        <div style={{position:"relative",zIndex:10,background:"#07070e",borderLeft:"1px solid #111",borderRight:"1px solid #111",padding:"5px 13px",flexShrink:0}}>
+          <div style={{display:"flex",gap:3,alignItems:"center",marginBottom:3,flexWrap:"wrap"}}>
+            <span style={{fontSize:5,color:"#00cfff33",letterSpacing:2,flexShrink:0}}>PAIRS:</span>
+            {FOREX_PAIRS.map(p=>(
+              <button key={p.symbol} onClick={()=>setSelectedPair(p)} style={{
+                padding:"2px 5px",border:`1px solid ${selectedPair.symbol===p.symbol?"#00cfff55":"#141414"}`,
+                borderRadius:3,background:selectedPair.symbol===p.symbol?"#00cfff11":"transparent",
+                color:selectedPair.symbol===p.symbol?"#00cfff":"#2a2a2a",
+                fontSize:6,cursor:"pointer",fontFamily:"inherit",transition:"all 0.2s",flexShrink:0
+              }}>
+                {p.label} <span style={{fontSize:5,color:selectedPair.symbol===p.symbol?"#00cfff44":"#141414"}}>{getRate(p)}</span>
+              </button>
+            ))}
+          </div>
+          <div style={{display:"flex",gap:3,alignItems:"center"}}>
+            <span style={{fontSize:5,color:"#00cfff33"}}>TF:</span>
+            {TIMEFRAMES.map(tf=>(
+              <button key={tf} onClick={()=>setSelectedTF(tf)} style={{
+                padding:"2px 5px",border:`1px solid ${selectedTF===tf?"#00cfff44":"#141414"}`,
+                borderRadius:3,background:selectedTF===tf?"#00cfff11":"transparent",
+                color:selectedTF===tf?"#00cfff":"#2a2a2a",
+                fontSize:6,cursor:"pointer",fontFamily:"inherit",transition:"all 0.2s"
+              }}>{TF_LABELS[tf]}</button>
+            ))}
+            <button onClick={analyzeChart} style={{marginLeft:5,padding:"2px 7px",border:"1px solid #00cfff33",borderRadius:3,background:"#00cfff0a",color:"#00cfff66",fontSize:5,cursor:"pointer",fontFamily:"inherit",letterSpacing:1}}>⬟ 12-LAYER ANALYSIS</button>
+            <button onClick={()=>setShowChart(s=>!s)} style={{padding:"2px 5px",border:"1px solid #111",borderRadius:3,background:"transparent",color:"#1a1a1a",fontSize:5,cursor:"pointer",fontFamily:"inherit"}}>{showChart?"HIDE":"CHART"}</button>
+            {updated&&<span style={{fontSize:5,color:"#0d0d0d",marginLeft:"auto"}}>↻ {updated.toLocaleTimeString()}</span>}
+          </div>
+        </div>
+      )}
+
+      {/* MARKET STRIP */}
+      {tab!=="Forex"&&(
+        <div style={{position:"relative",zIndex:10,background:"#06060d",borderLeft:"1px solid #111",borderRight:"1px solid #111",padding:"4px 13px",flexShrink:0}}>
+          <div style={{display:"flex",gap:6,overflowX:"auto",alignItems:"center"}}>
+            {market.slice(0,7).map(c=>{
+              const p=detectPattern(c);
+              return(
+                <button key={c.id} onClick={()=>{setInput(`12-layer AXIOM analysis on ${SYM[c.id]}: ${fmt(c.current_price)}, 24h:${c.price_change_percentage_24h?.toFixed(2)}%, ${p.name}, ${p.smart}. Full institutional breakdown.`);setTab("Strategist");}} style={{
+                  display:"flex",flexDirection:"column",gap:1,flexShrink:0,background:`${patCol(p.type)}08`,
+                  border:`1px solid ${patCol(p.type)}22`,borderRadius:4,padding:"2px 6px",cursor:"pointer",fontFamily:"inherit",transition:"all 0.2s"
+                }}
+                onMouseEnter={e=>e.currentTarget.style.borderColor=patCol(p.type)+"55"}
+                onMouseLeave={e=>e.currentTarget.style.borderColor=patCol(p.type)+"22"}>
+                  <div style={{display:"flex",gap:3,alignItems:"center"}}>
+                    <span style={{fontSize:7,color:"#444"}}>{SYM[c.id]}</span>
+                    <span style={{fontSize:7,color:"#666",fontWeight:700}}>{fmt(c.current_price)}</span>
+                    <span style={{fontSize:6,color:pCol(c.price_change_percentage_24h)}}>{c.price_change_percentage_24h?.toFixed(2)}%</span>
+                  </div>
+                  <div style={{fontSize:5,color:patCol(p.type)}}>{p.name}</div>
+                </button>
+              );
+            })}
+            {["EUR","GBP","JPY","AUD"].map(k=>forex[k]&&(
+              <div key={k} style={{flexShrink:0,borderLeft:"1px solid #0f0f0f",paddingLeft:6}}>
+                <div style={{fontSize:5,color:"#141414"}}>USD/{k}</div>
+                <div style={{fontSize:6,color:"#00cfff55"}}>{forex[k]?.toFixed(4)}</div>
+              </div>
+            ))}
+            {trending.length>0&&<div style={{flexShrink:0,borderLeft:"1px solid #0f0f0f",paddingLeft:6}}>
+              <div style={{fontSize:5,color:"#ffd70044"}}>🔥</div>
+              <div style={{fontSize:6,color:"#2a2a2a"}}>{trending.slice(0,3).map(t=>t.symbol).join("·")}</div>
+            </div>}
+          </div>
+        </div>
+      )}
+
+      {/* MACRO QUICK BUTTONS */}
+      {tab==="Macro"&&(
+        <div style={{position:"relative",zIndex:10,background:"#07070e",borderLeft:"1px solid #111",borderRight:"1px solid #111",padding:"5px 13px",flexShrink:0,borderBottom:"1px solid #ff448811"}}>
+          <div style={{display:"flex",gap:4,flexWrap:"wrap",alignItems:"center"}}>
+            <span style={{fontSize:5,color:"#ff448844",letterSpacing:2,flexShrink:0}}>◎ MACRO ANALYSIS:</span>
+            {["CENTRAL BANK DIVERGENCE","YIELD CURVE","DXY IMPACT","CARRY TRADE","INFLATION REGIME","RECESSION SIGNALS","INTERMARKET FLOWS","GEOPOLITICAL RISK","COMMODITY CYCLE","COT SMART MONEY"].map(l=>(
+              <button key={l} onClick={()=>setInput(`Analyze ${l} with current live data. What specific trades does this create right now?`)} style={{fontSize:5,color:"#ff448833",border:"1px solid #ff448818",borderRadius:3,padding:"2px 5px",cursor:"pointer",background:"transparent",fontFamily:"inherit"}}>{l}</button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* MAIN BODY */}
+      {tab!=="AutoTrader"&&<div style={{position:"relative",zIndex:10,flex:1,display:"flex",flexDirection:"column",background:"#0a0a0f",borderLeft:"1px solid #111",borderRight:"1px solid #111",overflow:"hidden"}}>
+        {tab==="Forex"&&showChart&&(
+          <div style={{height:"44%",flexShrink:0,borderBottom:"1px solid #00cfff0a",position:"relative"}}>
+            <div style={{position:"absolute",inset:0}} ref={chartRef}/>
+          </div>
+        )}
+        <div style={{flex:1,overflowY:"auto",padding:"10px 13px",display:"flex",flexDirection:"column",gap:8}}>
+          {histories[tab].length===0&&!streaming&&(
+            <div style={{margin:"auto",textAlign:"center"}}>
+              <div style={{fontSize:32,color,textShadow:`0 0 18px ${color}`,marginBottom:8,animation:"float 3s ease-in-out infinite"}}>{cur.icon}</div>
+              <div style={{fontSize:6,letterSpacing:4,color:"#141414",marginBottom:3}}>{tab.toUpperCase()} · MAXIMUM INTELLIGENCE ACTIVE</div>
+              <div style={{fontSize:5,color:"#0d0d0d",letterSpacing:2}}>MT5 · SMART MONEY · ICT · MACRO · QUANT · SENTIMENT · GEOPOLITICS · CRYPTO · FOREX · BOTS · RISK · WYCKOFF · ELLIOTT</div>
+            </div>
+          )}
+          {histories[tab].map((m,i)=>bubble(m,i))}
+          {loading&&streaming&&(
+            <div style={{display:"flex",alignItems:"flex-end",gap:7}}>
+              <div style={{width:22,height:22,borderRadius:6,background:`linear-gradient(135deg,${color}22,${color}08)`,border:`1px solid ${color}44`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:10,flexShrink:0,fontWeight:900,color}}>{cur.icon}</div>
+              <div style={{maxWidth:"78%",padding:"10px 14px",fontSize:12,lineHeight:1.85,background:"linear-gradient(135deg,#111,#0d0d0d)",border:"1px solid #1a1a1a",borderRadius:"12px 12px 12px 2px",color:"#bbb",whiteSpace:"pre-wrap"}}>
+                <div style={{fontSize:7,color,letterSpacing:3,marginBottom:6,display:"flex",alignItems:"center",gap:4}}>
+                  <div style={{width:3,height:3,borderRadius:"50%",background:color,animation:"blink 0.7s infinite"}}/>AXIOM / {tab.toUpperCase()} · 12 INTELLIGENCE LAYERS PROCESSING
+                </div>
+                {streaming}<span style={{display:"inline-block",width:2,height:12,background:color,marginLeft:2,animation:"blink 0.6s infinite",verticalAlign:"middle"}}/>
+              </div>
+            </div>
+          )}
+          {loading&&!streaming&&(
+            <div style={{display:"flex",alignItems:"flex-end",gap:7}}>
+              <div style={{width:22,height:22,borderRadius:6,background:`linear-gradient(135deg,${color}22,${color}08)`,border:`1px solid ${color}44`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:10,flexShrink:0,fontWeight:900,color}}>{cur.icon}</div>
+              <div style={{padding:"9px 13px",background:"linear-gradient(135deg,#111,#0d0d0d)",border:"1px solid #1a1a1a",borderRadius:"12px 12px 12px 2px"}}>
+                <div style={{display:"flex",gap:3,alignItems:"center"}}>
+                  {[0,1,2,3,4].map(i=><div key={i} style={{width:3,background:color,borderRadius:2,animation:`wave 0.9s ease-in-out ${i*0.08}s infinite`}}/>)}
+                </div>
+              </div>
+            </div>
+          )}
+          <div ref={bottomRef}/>
+        </div>
+      </div>
+
+      {/* INPUT */}
+      <div style={{position:"relative",zIndex:10,padding:"7px 13px 10px",background:"#0a0a0f",borderLeft:"1px solid #111",borderRight:"1px solid #111",borderBottom:"1px solid #111",borderRadius:"0 0 6px 6px",flexShrink:0}}>
+        <div style={{display:"flex",gap:6,alignItems:"flex-end",background:"#0f0f14",border:`1px solid ${color}33`,borderRadius:7,padding:"6px 9px",boxShadow:`0 0 10px ${glow}`}}>
+          <textarea value={input} onChange={e=>setInput(e.target.value)}
+            onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send();}}}
+            placeholder={placeholders[tab]} rows={2}
+            style={{flex:1,background:"transparent",border:"none",color:"#ddd",fontSize:11,fontFamily:"inherit",resize:"none",outline:"none",lineHeight:1.7}}
+          />
+          <button onClick={send} disabled={loading||!input.trim()} style={{
+            width:27,height:27,borderRadius:6,border:"none",
+            background:loading||!input.trim()?"#121212":`linear-gradient(135deg,${color},${color}88)`,
+            color:"#000",cursor:loading||!input.trim()?"not-allowed":"pointer",
+            display:"flex",alignItems:"center",justifyContent:"center",fontSize:10,fontWeight:900,flexShrink:0,
+            boxShadow:!loading&&input.trim()?`0 0 9px ${glow}`:"none",transition:"all 0.3s"
+          }}>▶</button>
+        </div>
+        <div style={{display:"flex",justifyContent:"space-between",marginTop:3,padding:"0 2px",alignItems:"center"}}>
+          <div style={{display:"flex",gap:5,alignItems:"center"}}>
+            {loading&&waveCount>0
+              ?<span style={{fontSize:6,color:"#ffd700",letterSpacing:1,animation:"blink 0.6s infinite"}}>⚡ WAVE {waveCount} · BREAKING THROUGH...</span>
+              :<span style={{fontSize:5,color:"#0d0d0d",letterSpacing:2}}>{deepMode?"DEEP MODE · 25 WAVES · ~204K TOKENS":"STANDARD · 15 WAVES · ~122K TOKENS"}</span>
+            }
+            {tokenCount>0&&!loading&&<span style={{fontSize:5,color:color+"44"}}>{tokenCount.toLocaleString()} TOKENS OUT</span>}
+          </div>
+          <div style={{display:"flex",gap:4,alignItems:"center"}}>
+            <button onClick={()=>setDeepMode(d=>!d)} style={{
+              padding:"1px 5px",border:`1px solid ${deepMode?"#ffd70066":"#1a1a1a"}`,borderRadius:3,
+              background:deepMode?"#ffd70011":"transparent",
+              color:deepMode?"#ffd700":"#1e1e1e",fontSize:5,cursor:"pointer",fontFamily:"inherit",letterSpacing:1,
+              boxShadow:deepMode?"0 0 6px #ffd70033":"none",transition:"all 0.3s"
+            }}>⚡ {deepMode?"DEEP ON":"DEEP OFF"}</button>
+            <span style={{fontSize:5,color:color+"33",letterSpacing:2}}>{tab} ∞</span>
+          </div>
+        </div>
+      </div>
+
+      </div>}
+      <style>{`
+        @keyframes blink{0%,100%{opacity:0.2}50%{opacity:1}}
+        @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+        @keyframes wave{0%,100%{height:4px;opacity:0.3}50%{height:11px;opacity:1}}
+        ::placeholder{color:#10101a}
+        ::-webkit-scrollbar{width:2px}
+        ::-webkit-scrollbar-track{background:transparent}
+        ::-webkit-scrollbar-thumb{background:${color}22;border-radius:2px}
+      `}</style>
+    </div>
+  );
+}
+
+
+const root = ReactDOM.createRoot(document.getElementById('root'));
+root.render(<Axiom />);
+</script>
+</body>
+</html>
